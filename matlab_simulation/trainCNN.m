@@ -30,8 +30,8 @@ function [net, info] = trainCNN(X_train, y_train, X_val, y_val, numClasses, vara
     parse(p, varargin{:});
     opt = p.Results;
 
-    [XTrainSeq, YTrain] = toSequenceFormat(X_train, y_train);
-    [XValSeq, YVal]     = toSequenceFormat(X_val, y_val);
+    [XTrainSeq, YTrain] = toSequenceFormatCNN(X_train, y_train);
+    [XValSeq, YVal]     = toSequenceFormatCNN(X_val, y_val);
 
     numChannels = size(XTrainSeq{1}, 1);
     seqLen      = size(XTrainSeq{1}, 2);
@@ -91,25 +91,9 @@ function [net, info] = trainCNN(X_train, y_train, X_val, y_val, numClasses, vara
 end
 
 % =====================================================================
-function [Xseq, Y] = toSequenceFormat(X, y)
-%TOSEQUENCEFORMAT Normalize input into the Nx1 cell-array of
-%[numChannels x seqLen] matrices trainNetwork/classify require.
-%
-%   - If X is already a cell array, each cell is assumed to already be
-%     [numChannels x seqLen] (this is the contract preprocessData's DL
-%     branch and evaluateModels/predictActivity all share - NO further
-%     transpose is applied here).
-%   - If X is a numeric [N x seqLen x numChannels] array, it is permuted
-%     per-sample into [numChannels x seqLen].
-    if iscell(X)
-        Xseq = X;
-    else
-        N = size(X, 1);
-        Xseq = cell(N, 1);
-        for i = 1:N
-            sample = reshape(X(i, :, :), [size(X,2), size(X,3)]);  % [L x C]
-            Xseq{i} = sample';                                      % -> [C x L]
-        end
-    end
-    Y = categorical(y(:));
+% Local helper: delegates to the shared toSequenceFormat.m on the path.
+% Named differently to avoid infinite recursion with the standalone file.
+function [Xseq, Y] = toSequenceFormatCNN(X, y)
+    % Delegate to the consolidated shared function (toSequenceFormat.m)
+    [Xseq, Y] = toSequenceFormat(X, y);
 end

@@ -33,7 +33,21 @@ function dataset = loadDataset(datasetPath)
 %   Author: Human Motion Recognition Using IMUs project
 
     if nargin < 1 || isempty(datasetPath)
-        datasetPath = fullfile(pwd, 'data', 'UCI_HAR_Dataset');
+        candidate1 = fullfile(pwd, 'data', 'UCI_HAR_Dataset');
+        candidate2 = fullfile(pwd, 'data', 'UCI HAR Dataset');
+        candidate3 = fullfile(pwd, '..', 'data', 'UCI HAR Dataset');
+        candidate4 = fullfile(pwd, '..', 'data', 'UCI_HAR_Dataset');
+        if isfolder(candidate1)
+            datasetPath = candidate1;
+        elseif isfolder(candidate2)
+            datasetPath = candidate2;
+        elseif isfolder(candidate3)
+            datasetPath = candidate3;
+        elseif isfolder(candidate4)
+            datasetPath = candidate4;
+        else
+            datasetPath = candidate1;
+        end
     end
 
     dataset = struct();

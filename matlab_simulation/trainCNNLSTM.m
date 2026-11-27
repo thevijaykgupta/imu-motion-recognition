@@ -32,8 +32,8 @@ function [net, info] = trainCNNLSTM(X_train, y_train, X_val, y_val, numClasses, 
     parse(p, varargin{:});
     opt = p.Results;
 
-    [XTrainSeq, YTrain] = toSequenceFormatCL(X_train, y_train);
-    [XValSeq, YVal]     = toSequenceFormatCL(X_val, y_val);
+    [XTrainSeq, YTrain] = toSequenceFormat(X_train, y_train);
+    [XValSeq, YVal]     = toSequenceFormat(X_val, y_val);
 
     numChannels = size(XTrainSeq{1}, 1);
     seqLen      = size(XTrainSeq{1}, 2);
@@ -41,7 +41,7 @@ function [net, info] = trainCNNLSTM(X_train, y_train, X_val, y_val, numClasses, 
         numChannels, seqLen, numel(XTrainSeq), numel(XValSeq));
 
     layers = [
-        sequenceInputLayer(numChannels, 'Name', 'input')
+        sequenceInputLayer(numChannels, 'Name', 'input', 'MinLength', min(8, seqLen))
 
         % --- CNN front-end: local temporal / cross-channel feature extraction ---
         convolution1dLayer(3, 64, 'Padding', 'same', 'Name', 'conv1')
@@ -99,26 +99,5 @@ end
 
 % =====================================================================
 function [Xseq, Y] = toSequenceFormatCL(X, y)
-%TOSEQUENCEFORMATCL See trainCNN.m's toSequenceFormat - identical
-%contract: cell input is already [numChannels x seqLen] per sample.
-%
-%   NOTE (fix): earlier revisions of this file flattened every sample to
-%   a single-channel [1 x N] row via reshape(x,1,[]), which silently
-%   collapsed all 9 IMU channels into one and is the root cause behind
-%   errors like "sequence length of the input data (1) must be >= the
-%   MinLength property" - a symptom of feeding non-temporal or
-%   mis-shaped data into the sequence input layer. That reshape has been
-%   removed; genuine multi-channel [numChannels x seqLen] windows now
-%   flow straight through.
-    if iscell(X)
-        Xseq = X;
-    else
-        N = size(X, 1);
-        Xseq = cell(N, 1);
-        for i = 1:N
-            sample = reshape(X(i, :, :), [size(X,2), size(X,3)]);
-            Xseq{i} = sample';
-        end
-    end
-    Y = categorical(y(:));
+    [Xseq, Y] = toSequenceFormat(X, y);
 end

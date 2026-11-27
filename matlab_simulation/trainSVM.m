@@ -32,8 +32,9 @@ function model = trainSVM(X_train, y_train, varargin)
         'KernelScale', opt.KernelScale, ...
         'Standardize', false); % data is already normalized upstream
 
+    % Train multi-class SVM with FitPosterior enabled to generate genuine calibrated probabilities
     model = fitcecoc(X_train, y_train, 'Learners', template, ...
-        'Coding', 'onevsone');
+        'Coding', 'onevsone', 'FitPosterior', true);
 
     fprintf('  SVM trained in %.1f s\n', toc(t0));
 end

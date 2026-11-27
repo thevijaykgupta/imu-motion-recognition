@@ -1,0 +1,6 @@
+[svm] true=STANDING predicted=STANDING confidence=0.997
+[rf] true=STANDING predicted=STANDING confidence=0.880
+[boosting] true=STANDING predicted=STANDING confidence=0.634
+[cnn] true=STANDING predicted=STANDING confidence=0.939
+[lstm] true=STANDING predicted=STANDING confidence=0.906
+[cnn_lstm] true=STANDING predicted=STANDING confidence=0.968

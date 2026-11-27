@@ -1,0 +1,67 @@
+======================================================================
+HUMAN MOTION RECOGNITION - EXPERIMENT SUMMARY
+Generated: 2026-11-27 16:34:14
+======================================================================
+
+--- Environment ---
+MATLAB version: 25.2 (Release (R2025b))
+Detected toolboxes:
+  - Communications Toolbox
+  - DSP System Toolbox
+  - Deep Learning Toolbox
+  - Image Processing Toolbox
+  - MATLAB
+  - MATLAB Coder
+  - Optimization Toolbox
+  - Phased Array System Toolbox
+  - Reinforcement Learning Toolbox
+  - Signal Processing Toolbox
+  - Simulink
+  - Statistics and Machine Learning Toolbox
+
+--- Dataset ---
+Source: UCI Human Activity Recognition Using Smartphones Dataset
+Activities (6): WALKING, WALKING_UPSTAIRS, WALKING_DOWNSTAIRS, SITTING, STANDING, LAYING
+ML branch (561-d engineered features):
+  Train: 6250 | Validation: 1102 | Test (official UCI HAR test set): 2947
+DL branch (raw 9-channel x 128-timestep IMU windows):
+  Train: 6250 | Validation: 1102 | Test: 2947
+  Channels (order): total_acc_x, total_acc_y, total_acc_z, body_acc_x, body_acc_y, body_acc_z, body_gyro_x, body_gyro_y, body_gyro_z
+
+--- Reproducibility ---
+Random seed: 42
+
+--- Preprocessing parameters ---
+Sampling frequency: 50.0 Hz
+Window length: 128 samples (2.56 s)
+Window overlap: 50%
+Low-pass filter cutoff: 5.0 Hz (order 4 Butterworth, zero-phase)
+Validation split: 15% of the official UCI HAR training set
+Feature normalization (ML): z-score, fit on TRAIN split only
+Signal normalization (DL): per-channel z-score, fit on TRAIN split only
+
+--- Model hyperparameters ---
+SVM: RBF kernel, C=100, KernelScale=auto
+Random Forest: 200 trees, max depth 20
+Boosting: AdaBoostM2, 150 cycles, weak-learner depth 4, learn rate 0.10
+DL (CNN/LSTM/CNN-LSTM): MaxEpochs=40, MiniBatchSize=64, InitialLearnRate=1.0e-03, ValidationPatience=8, Optimizer=Adam
+
+--- Measured training time (this run) ---
+  svm             : 15.8 s
+  rf              : 354.7 s
+  boosting        : 82.0 s
+  lstm            : 423.2 s
+  cnn_lstm        : 250.3 s
+  cnn             : 333.6 s
+
+--- Measured test-set results (this run) ---
+  svm             : accuracy=0.9437  macroF1=0.9421  inference=0.665 ms/sample
+  rf              : accuracy=0.9274  macroF1=0.9254  inference=1.710 ms/sample
+  boosting        : accuracy=0.9206  macroF1=0.9189  inference=0.231 ms/sample
+  lstm            : accuracy=0.9121  macroF1=0.9129  inference=3.969 ms/sample
+  cnn_lstm        : accuracy=0.9152  macroF1=0.9149  inference=1.785 ms/sample
+  cnn             : accuracy=0.9247  macroF1=0.9244  inference=1.063 ms/sample
+
+======================================================================
+
+NOTE: the following models were loaded from models/*_model.mat (resume mode) instead of being retrained in this run; their training times were measured when they were originally trained: svm, rf, boosting, lstm, cnn_lstm

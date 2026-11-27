@@ -1,27 +1,112 @@
-"""
-README.md - Human Motion Recognition Using IMU Data
-Complete End-to-End Implementation with ML & DL Models
-"""
-
 # Human Motion Recognition Using IMU Data
 
-A complete, production-ready codebase for recognizing human activities from smartphone IMU (Inertial Measurement Unit) data using both traditional Machine Learning and Deep Learning approaches.
+Human activity recognition from smartphone IMU (accelerometer + gyroscope) data
+on the UCI HAR dataset, comparing three classical ML models and three deep
+learning models.
 
-## 📋 Project Overview
+> **Primary implementation: MATLAB** (`matlab_simulation/`) — this is the
+> submission for the MATLAB/Simulink Challenge Project Hub. The Python code in
+> the repository root is a **secondary prototype / reference implementation**
+> kept for comparison; its numbers are not the reported results.
 
-This project implements a hybrid approach combining:
-- **Machine Learning Models**: SVM, XGBoost, Random Forest
-- **Deep Learning Models**: CNN-LSTM (Hybrid), LSTM, 1D-CNN
-- **Real-Time Inference**: Stream-based activity recognition
-- **Comprehensive Analysis**: Confusion matrices, feature analysis, performance metrics
+## MATLAB implementation (primary)
+
+### Requirements
+
+- **MATLAB R2025b** (tested; developed against R2021b+ APIs)
+- Statistics and Machine Learning Toolbox — SVM, Random Forest, Boosting
+- Deep Learning Toolbox — 1-D CNN, LSTM, CNN-LSTM
+- Signal Processing Toolbox — Butterworth filtering (`butter`, `filtfilt`)
+- Optional: Navigation / Sensor Fusion Toolbox (`imuSensor` noise model in
+  `simulateAdvancedIMU.m`; a parametric noise model is used when absent)
 
 ### Dataset
-- **UCI HAR Dataset** (University of California, Irvine - Human Activity Recognition)
-- **6 Activities**: Walking, Walking Upstairs, Walking Downstairs, Sitting, Standing, Laying
-- **561 Features**: Processed accelerometer and gyroscope signals
-- **Sample Rate**: 50 Hz
 
-## 🚀 Quick Start
+UCI Human Activity Recognition Using Smartphones (Anguita et al., 2012).
+Place the extracted dataset at `data/UCI HAR Dataset/` (repository root) with
+`train/`, `test/` and both `Inertial Signals/` folders. `main.m` also accepts
+`matlab_simulation/data/UCI HAR Dataset` or `.../UCI_HAR_Dataset`.
+
+- ML models use the official 561-d engineered features (`X_train.txt`).
+- DL models use the raw 9-channel × 128-sample `Inertial Signals` windows.
+- 15 % of the official training set is held out (stratified) for validation;
+  the official test set (2947 windows) is used only for final evaluation.
+  Normalization statistics are fit on the training split only.
+
+### Run
+
+```matlab
+cd matlab_simulation
+main                                   % full pipeline: trains + evaluates all 6 models
+```
+
+Resume mode — reuse models already saved in `models/` and train only the
+missing ones (saved preprocessing statistics are checked against the
+current run first):
+
+```matlab
+setenv('IMU_REUSE_MODELS','1'); main
+```
+
+Unit tests:
+
+```matlab
+cd matlab_simulation
+addpath(genpath(pwd)); results = runPipelineTests();
+```
+
+Inference with a saved model (no retraining):
+
+```matlab
+demoInference('svm')        % or 'rf','boosting','cnn','lstm','cnn_lstm'
+demoInference('cnn', 42)    % window #42 of the official UCI HAR test set
+[models, params] = loadModels('models');
+[act, conf] = preprocessAndPredict(models.lstm, 'lstm', rawWindow128x9, params);
+```
+
+Synthetic IMU simulation (advanced variation):
+
+```matlab
+simulateAdvancedIMU()       % evaluates every saved DL model on synthetic windows
+```
+
+### Measured results (official UCI HAR test set, 2947 windows)
+
+| Model | Input | Accuracy | Macro F1 | Training time (s) |
+|---|---|---|---|---|
+| SVM (RBF, ECOC) | 561-d features | **0.9437** | **0.9421** | 15.8 |
+| Random Forest (200 trees) | 561-d features | 0.9274 | 0.9254 | 354.7 |
+| Boosting (AdaBoostM2, 150 learners) | 561-d features | 0.9206 | 0.9189 | 82.0 |
+| 1-D CNN | raw 9×128 IMU | 0.9247 | 0.9244 | 333.6 |
+| LSTM | raw 9×128 IMU | 0.9121 | 0.9129 | 423.2 |
+| CNN-LSTM | raw 9×128 IMU | 0.9152 | 0.9149 | 250.3 |
+
+MATLAB R2025b, single CPU, seed 42; source: `matlab_simulation/results/metrics/model_comparison.csv`.
+Unit tests: 10/10 passed. The MATLAB Mobile adapter has been checked on synthetic data only, not on a real phone recording.
+
+Full details: [`matlab_simulation/FINAL_RESULTS.md`](matlab_simulation/FINAL_RESULTS.md),
+[`matlab_simulation/PROJECT_STATUS.md`](matlab_simulation/PROJECT_STATUS.md).
+
+### Outputs
+
+| Path (under `matlab_simulation/`) | Content |
+|---|---|
+| `models/*_model.mat`, `models/preprocessing_params.mat` | Trained models (variable `model`) and preprocessing statistics |
+| `results/metrics/model_comparison.csv` / `.xlsx` | Accuracy, macro precision/recall/F1, training & inference time, status |
+| `results/metrics/per_class_metrics.csv` | Per-activity precision / recall / F1 / support |
+| `results/figures/` | Confusion matrices, accuracy comparison, class distribution, training curves |
+| `results/predictions/` | Per-model test-set predictions, inference smoke test |
+| `results/experiment_summary.txt`, `results/console.log` | Run summary and full console log |
+
+---
+
+# Python prototype (secondary reference)
+
+The sections below describe the original Python prototype. Its accuracy
+figures were never reproduced in this repository and are not reported
+results; see the MATLAB results above.
+
+## 🚀 Quick Start (Python prototype)
 
 ### 1. Installation
 
@@ -108,14 +193,7 @@ DL Models ──→ Sequence Input (128 timesteps × features)
 
 ### Models Comparison
 
-| Model | Type | Accuracy | F1-Score | Speed | Memory |
-|-------|------|----------|----------|-------|--------|
-| CNN-LSTM | DL | ~96% | High | Medium | Medium |
-| LSTM | DL | ~94% | High | Medium | Low |
-| CNN | DL | ~92% | High | Fast | Low |
-| XGBoost | ML | ~91% | High | **Fastest** | Medium |
-| SVM | ML | ~89% | High | Slow | **Lowest** |
-| Random Forest | ML | ~90% | High | Medium | High |
+Measured accuracies are reported only for the MATLAB implementation (see the top of this README). The earlier approximate figures listed here were not backed by a reproducible run and have been removed.
 
 ### CNN-LSTM (Hybrid) Architecture
 
@@ -217,21 +295,7 @@ viz.plot_raw_signals(X_data, y_labels, activity_labels)
 
 After pipeline execution, you'll get:
 
-### Accuracy Metrics
-- **Best Model**: CNN-LSTM
-- **Accuracy**: ~96%
-- **F1-Score**: ~96%
-- **Real-Time Accuracy**: ~94%
-
-### Per-Activity Performance
-```
-WALKING              | 97%
-WALKING_UPSTAIRS     | 96%
-WALKING_DOWNSTAIRS   | 94%
-SITTING              | 97%
-STANDING             | 95%
-LAYING               | 98%
-```
+No measured Python results are included in this repository. For measured results, see **Measured results** in the MATLAB section above.
 
 ### Visualizations Generated
 1. **training_history_accuracy.png** - Training/validation curves
@@ -392,11 +456,11 @@ To extend this project:
 2. Implement attention mechanisms
 3. Add transfer learning support
 4. Create mobile deployment module
-5. Add MATLAB compatibility
+5. Live MATLAB Mobile streaming (batch adapter exists, see `prepareMATLABMobileData.m`)
 
 ## 📄 License
 
-Free to use for academic and commercial projects.
+MIT License — see [LICENSE](LICENSE).
 
 ## ✉️ Contact & Support
 

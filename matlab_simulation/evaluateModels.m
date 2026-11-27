@@ -59,40 +59,44 @@ function results = evaluateModels(models, X_test, y_test, activityLabels, vararg
             Xt = X_test; % single shared input
         end
 
-        nSamples = numSamples(Xt);
-        t0 = tic;
-        [yPred, modelType] = predictWithModel(model, Xt);
-        elapsed = toc(t0);
-        inferMsPerSample = 1000 * elapsed / max(nSamples, 1);
+        try
+            nSamples = numSamples(Xt);
+            t0 = tic;
+            [yPred, modelType] = predictWithModel(model, Xt);
+            elapsed = toc(t0);
+            inferMsPerSample = 1000 * elapsed / max(nSamples, 1);
 
-        yPredCat = toCategorical(yPred);
+            yPredCat = toCategorical(yPred);
 
-        % Align categories for fair comparison
-        yPredCat = setcats(yPredCat, classNames);
-        yTrueCat = setcats(yTestCat, classNames);
+            % Align categories for fair comparison
+            yPredCat = setcats(yPredCat, classNames);
+            yTrueCat = setcats(yTestCat, classNames);
 
-        acc = mean(yPredCat == yTrueCat);
-        confMat = confusionmat(yTrueCat, yPredCat, 'Order', classNames);
+            acc = mean(yPredCat == yTrueCat);
+            confMat = confusionmat(yTrueCat, yPredCat, 'Order', classNames);
 
-        [precision, recall, f1] = perClassMetrics(confMat);
-        macroF1 = mean(f1, 'omitnan');
+            [precision, recall, f1] = perClassMetrics(confMat);
+            macroF1 = mean(f1, 'omitnan');
 
-        results.(name).accuracy = acc;
-        results.(name).f1 = macroF1;
-        results.(name).precision = precision;
-        results.(name).recall = recall;
-        results.(name).confusionMat = confMat;
-        results.(name).predictions = yPredCat;
-        results.(name).type = modelType;
-        results.(name).inferenceTime = elapsed;
-        results.(name).inferenceMsPerSample = inferMsPerSample;
-        if isfield(trainTimes, name)
-            results.(name).trainingTime = trainTimes.(name);
-        else
-            results.(name).trainingTime = NaN;
+            results.(name).accuracy = acc;
+            results.(name).f1 = macroF1;
+            results.(name).precision = precision;
+            results.(name).recall = recall;
+            results.(name).confusionMat = confMat;
+            results.(name).predictions = yPredCat;
+            results.(name).type = modelType;
+            results.(name).inferenceTime = elapsed;
+            results.(name).inferenceMsPerSample = inferMsPerSample;
+            if isfield(trainTimes, name)
+                results.(name).trainingTime = trainTimes.(name);
+            else
+                results.(name).trainingTime = NaN;
+            end
+
+            fprintf('%-15s | %-6s | %-10.4f | %-10.4f | %-12.3f\n', name, modelType, acc, macroF1, inferMsPerSample);
+        catch ME
+            fprintf(2, '%-15s | EVALUATION FAILED: %s\n', name, ME.message);
         end
-
-        fprintf('%-15s | %-6s | %-10.4f | %-10.4f | %-12.3f\n', name, modelType, acc, macroF1, inferMsPerSample);
     end
     fprintf('%s\n', repmat('=', 1, 70));
 
@@ -128,12 +132,16 @@ function [yPred, modelType] = predictWithModel(model, Xt)
         yPredCell = predict(model, Xt);
         yPred = str2double(yPredCell);
     elseif isa(model, 'ClassificationECOC') || isa(model, 'ClassificationEnsemble') ...
-            || isa(model, 'ClassificationSVM')
+            || isa(model, 'ClassificationSVM') || isa(model, 'classreg.learning.classif.ClassificationModel')
         modelType = 'ML';
         yPred = predict(model, Xt);
-    elseif isa(model, 'SeriesNetwork') || isa(model, 'DAGNetwork')
+    elseif isa(model, 'SeriesNetwork') || isa(model, 'DAGNetwork') || isa(model, 'dlnetwork')
         modelType = 'DL';
-        yPred = classify(model, Xt);
+        if iscell(Xt)
+            yPred = classify(model, Xt);
+        else
+            yPred = classify(model, toSequenceFormat(Xt));
+        end
     else
         error('evaluateModels:unknownModel', 'Unrecognized model class: %s', class(model));
     end

@@ -81,6 +81,10 @@ function [windows, meta] = prepareMATLABMobileData(source, cfg, varargin)
 %       'GyroVars'   ({})  - explicit 3-element cellstr of the
 %                             AngularVelocity timetable's X/Y/Z variable
 %                             names, overrides auto-detection
+%       'AccelUnits' ('m/s^2') - units of the accelerometer input; MATLAB
+%                             Mobile reports m/s^2, which is converted to g
+%                             (the UCI HAR training unit). Use 'g' if the
+%                             input is already in g.
 %       'PreprocessingParams' ([]) - if supplied, windows are also
 %                             normalized (via utils/zscoreApplyRawWindows.m)
 %                             using its rawMu/rawSigma, ready to feed
@@ -120,11 +124,21 @@ function [windows, meta] = prepareMATLABMobileData(source, cfg, varargin)
     addParameter(p, 'AccelVars', {}, @iscell);
     addParameter(p, 'GyroVars', {}, @iscell);
     addParameter(p, 'PreprocessingParams', []);
+    addParameter(p, 'AccelUnits', 'm/s^2', @(s) any(strcmpi(s, {'m/s^2', 'g'})));
     parse(p, varargin{:});
     opt = p.Results;
 
     %% --- Resolve accel/gyro raw [N x 3] matrices ------------------------
     [accel, gyro, fsNative] = resolveAccelGyro(source, opt, cfg);
+
+    %% --- Unit conversion -------------------------------------------------
+    % UCI HAR total_acc/body_acc are in standard-gravity units (g) and the
+    % gyroscope in rad/s. MATLAB Mobile reports acceleration in m/s^2, so
+    % convert to g before windowing, otherwise the inputs would be ~9.8x
+    % larger than anything the models saw during training.
+    if strcmpi(opt.AccelUnits, 'm/s^2')
+        accel = accel / 9.80665;
+    end
 
     %% --- Resample to cfg.SamplingFrequency if needed --------------------
     if ~isempty(fsNative) && abs(fsNative - cfg.SamplingFrequency) > 1e-6
@@ -185,9 +199,9 @@ function [windows, meta] = prepareMATLABMobileData(source, cfg, varargin)
         fprintf('Prepared %d normalized DL-ready window(s) from MATLAB Mobile data.\n', numWindows);
     else
         windows = rawArray;
-        fprintf(['Prepared %d RAW (unnormalized) window(s) from MATLAB Mobile data. ' ...
-                 'Call preprocessAndPredict.m per window, or pass PreprocessingParams ' ...
-                 'to this function to get normalized output directly.\n'], numWindows);
+        fprintf(['Prepared %d RAW (unnormalized, already low-pass filtered) window(s) from MATLAB Mobile data. ' ...
+                 'Call preprocessAndPredict(model, name, squeeze(windows(k,:,:)), params, ''ApplyFilter'', false) ' ...
+                 'per window, or pass PreprocessingParams to this function to get normalized output directly.\n'], numWindows);
     end
 end
 

@@ -75,17 +75,5 @@ end
 
 % =====================================================================
 function [Xseq, Y] = toSequenceFormatLSTM(X, y)
-%TOSEQUENCEFORMATLSTM See trainCNN.m's toSequenceFormat - identical
-%contract: cell input is already [numChannels x seqLen] per sample.
-    if iscell(X)
-        Xseq = X;
-    else
-        N = size(X, 1);
-        Xseq = cell(N, 1);
-        for i = 1:N
-            sample = reshape(X(i, :, :), [size(X,2), size(X,3)]);
-            Xseq{i} = sample';
-        end
-    end
-    Y = categorical(y(:));
+    [Xseq, Y] = toSequenceFormat(X, y);
 end

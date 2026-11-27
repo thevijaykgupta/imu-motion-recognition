@@ -125,11 +125,19 @@ function pp = preprocessData(dataset, varargin)
     % only. The official TEST set is never touched here - it stays fully
     % held out for evaluateModels.m, preventing test leakage into either
     % training or normalization-statistic fitting.
+    % Uses stratified partitioning to ensure every activity class is represented.
     N = size(dataset.X_train, 1);
-    idx = randperm(N);
-    nVal = round(opt.ValSplit * N);
-    valIdx   = idx(1:nVal);
-    trainIdx = idx(nVal+1:end);
+    try
+        cv = cvpartition(dataset.y_train, 'Holdout', opt.ValSplit, 'Stratify', true);
+        valIdx   = find(test(cv));
+        trainIdx = find(training(cv));
+    catch
+        % Fallback if cvpartition fails or is unavailable
+        idx = randperm(N);
+        nVal = round(opt.ValSplit * N);
+        valIdx   = idx(1:nVal);
+        trainIdx = idx(nVal+1:end);
+    end
 
     pp.trainIdx = trainIdx;
     pp.valIdx   = valIdx;
